@@ -4,23 +4,29 @@ import 'package:flutter/material.dart';
 
 import '../../domain/models/stream_option.dart';
 import '../../infrastructure/android/device_permissions.dart';
+import '../controllers/app_update_controller.dart';
 import '../controllers/download_folders_controller.dart';
 
 /// Hoja de ajustes: carpetas de descarga de video y audio y, en Android, permisos.
-Future<void> showSettingsSheet(BuildContext context, {required DownloadFoldersController folders}) {
+Future<void> showSettingsSheet(
+  BuildContext context, {
+  required DownloadFoldersController folders,
+  AppUpdateController? updates,
+}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: const Color(0xFF14141E),
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-    builder: (_) => _SettingsSheet(folders: folders),
+    builder: (_) => _SettingsSheet(folders: folders, updates: updates),
   );
 }
 
 class _SettingsSheet extends StatelessWidget {
   final DownloadFoldersController folders;
+  final AppUpdateController? updates;
 
-  const _SettingsSheet({required this.folders});
+  const _SettingsSheet({required this.folders, this.updates});
 
   @override
   Widget build(BuildContext context) {
@@ -47,6 +53,10 @@ class _SettingsSheet extends StatelessWidget {
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Colors.white),
             ),
             const SizedBox(height: 20),
+            if (updates case final controller?) ...[
+              _UpdatesSection(updates: controller),
+              const SizedBox(height: 24),
+            ],
             SettingsSection(
               title: 'Carpetas de descarga',
               children: [
@@ -64,6 +74,75 @@ class _SettingsSheet extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _UpdatesSection extends StatelessWidget {
+  const _UpdatesSection({required this.updates});
+
+  final AppUpdateController updates;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: updates,
+      builder: (context, _) {
+        final status = updates.status;
+        final installed = updates.installed;
+        final latest = updates.latest;
+        final message = switch (status) {
+          AppUpdateStatus.idle => 'Consulta las versiones publicadas en GitHub.',
+          AppUpdateStatus.checking => 'Buscando actualizaciones…',
+          AppUpdateStatus.upToDate => 'Ya tienes la última versión disponible.',
+          AppUpdateStatus.available => 'Versión $latest disponible.',
+          AppUpdateStatus.incompatible => 'La versión $latest no incluye un APK compatible con este teléfono.',
+          AppUpdateStatus.downloading => switch (updates.progress) {
+            null => 'Preparando la actualización…',
+            final progress when progress < 1 => 'Descargando $latest (${(progress * 100).round()} %)…',
+            _ => 'Verificando el APK…',
+          },
+          AppUpdateStatus.needsPermission => 'Permite instalar apps desde Media Downloader y vuelve a tocar Instalar.',
+          AppUpdateStatus.ready => 'APK listo para instalar.',
+          AppUpdateStatus.error => updates.error!,
+        };
+        return SettingsSection(
+          title: 'Actualizaciones',
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (installed != null)
+                    Text('Versión instalada $installed', style: Theme.of(context).textTheme.titleSmall),
+                  const SizedBox(height: 4),
+                  Text(message, style: Theme.of(context).textTheme.bodySmall),
+                  if (updates.isBusy) ...[
+                    const SizedBox(height: 12),
+                    LinearProgressIndicator(value: updates.progress),
+                  ] else
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        TextButton(onPressed: updates.check, child: const Text('Buscar actualizaciones')),
+                        if (updates.hasUpdate)
+                          FilledButton(
+                            onPressed: updates.install,
+                            child: Text(
+                              status == AppUpdateStatus.ready || status == AppUpdateStatus.needsPermission
+                                  ? 'Instalar'
+                                  : 'Actualizar a $latest',
+                            ),
+                          ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

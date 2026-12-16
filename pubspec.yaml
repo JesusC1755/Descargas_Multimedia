@@ -39,6 +39,7 @@ dependencies:
   talker_flutter: ^5.1.20
   shared_preferences: ^2.5.6
   file_selector: ^1.1.0
+  http: ^1.6.0
 
 dev_dependencies:
   flutter_test:

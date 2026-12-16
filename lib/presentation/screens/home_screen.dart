@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -11,9 +12,11 @@ import '../../domain/models/download_progress.dart';
 import '../../domain/models/media_info.dart';
 import '../../domain/models/stream_option.dart';
 import '../../domain/ports/media_engine_port.dart';
+import '../../infrastructure/android/android_app_updater.dart';
 import '../../infrastructure/android/android_native_engine.dart';
 import '../../infrastructure/android/shared_text.dart';
 import '../../infrastructure/media_engine_factory.dart';
+import '../controllers/app_update_controller.dart';
 import '../controllers/download_folders_controller.dart';
 import '../widgets/ambient_mesh_background.dart';
 import '../widgets/download_progress_card.dart';
@@ -47,6 +50,7 @@ class _HomeScreenState extends State<HomeScreen> {
   StreamOption? _lastSelectedOption;
 
   final DownloadFoldersController _folders = DownloadFoldersController();
+  final AppUpdateController? _updates = Platform.isAndroid ? AppUpdateController(AndroidAppUpdater()) : null;
 
   @override
   void initState() {
@@ -55,6 +59,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _loadFolders();
     _restoreActiveDownload();
     SharedText.listen(_analyzeUrl);
+    _updates?.check();
   }
 
   @override
@@ -62,6 +67,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _urlController.dispose();
     _downloadSub?.cancel();
     _folders.dispose();
+    _updates?.dispose();
     SharedText.cancel();
     super.dispose();
   }
@@ -329,6 +335,20 @@ class _HomeScreenState extends State<HomeScreen> {
                           children: [
                             // Barra de información de ruta y acceso rápido al explorador
                             _buildDirectoryBar(context, theme),
+                            if (_updates case final updates?)
+                              ListenableBuilder(
+                                listenable: updates,
+                                builder: (context, _) => updates.hasUpdate
+                                    ? Align(
+                                        alignment: Alignment.centerRight,
+                                        child: TextButton.icon(
+                                          onPressed: () => _openSettings(context),
+                                          icon: const Icon(Icons.system_update_rounded),
+                                          label: Text('Versión ${updates.latest} disponible'),
+                                        ),
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
                             const SizedBox(height: 16),
 
                             // Formulario de entrada de URL
@@ -406,6 +426,8 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Future<void> _openSettings(BuildContext context) => showSettingsSheet(context, folders: _folders, updates: _updates);
+
   /// Barra de carpetas de destino (video y audio) con acceso a los ajustes. En pantallas
   /// angostas los botones pasan a ser solo iconos para que las rutas siempre queden visibles.
   Widget _buildDirectoryBar(BuildContext context, ThemeData theme) {
@@ -437,10 +459,10 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(width: 8),
               _buildBarButton(
-                tooltip: 'Carpetas de descarga y permisos',
+                tooltip: 'Ajustes',
                 icon: Icons.settings_rounded,
                 label: compact ? null : 'Ajustes',
-                onTap: () => showSettingsSheet(context, folders: _folders),
+                onTap: () => _openSettings(context),
               ),
               if (kDebugMode) ...[
                 const SizedBox(width: 6),
