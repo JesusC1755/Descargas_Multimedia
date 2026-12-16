@@ -119,6 +119,10 @@ adb -s <IP:puerto> install -r build/app/outputs/flutter-apk/app-debug.apk
 ```
 La release se firma con la clave indicada en `android/key.properties` (no se sube a git); sin ese archivo se firma con la clave de depuración. Para publicar una versión nueva, sube `version:` en `pubspec.yaml` (el número tras `+` siempre creciente) y firma siempre con la misma clave.
 
+### Actualizar desde la app
+
+Desde la versión 1.3.0, **Ajustes → Actualizaciones** permite descargar la última versión estable de GitHub Releases y abrir el instalador de Android. Las versiones anteriores requieren instalar una vez un APK que ya incluya esta función. Para publicar una actualización, adjunta `MediaDownloader-<versión>-Android-arm64.apk` al release estable junto con `SHA256SUMS.txt`. El APK debe conservar la firma y el identificador de la aplicación, y aumentar el número de compilación.
+
 ---
 
 ## 🎨 Canvas y Experiencia Visual de Usuario
