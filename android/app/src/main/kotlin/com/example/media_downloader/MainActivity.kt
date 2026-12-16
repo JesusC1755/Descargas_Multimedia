@@ -44,6 +44,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        AppUpdateInstaller(this).register(flutterEngine.dartExecutor.binaryMessenger, mainScope)
 
         // 1. Canal de carpetas de destino (SAF)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, FOLDER_CHANNEL).setMethodCallHandler { call, result ->
