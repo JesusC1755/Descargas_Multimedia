@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Arquitectura de Sonavi",
+    "locale": "es",
+    "output": "sonavi.html",
+    "quality_profile": "showcase",
+    "legend": { "mode": "hidden" },
+    "repository": {
+      "url": "https://github.com/JesusC1755/Descargas_Multimedia.git",
+      "provider": "github",
+      "revision": "12adbe358fe63599d166b803844155fde435907f"
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "presentation",
+      "type": "frontend",
+      "label": "Presentación Flutter",
+      "sublabel": "HomeScreen y controladores",
+      "pos": [35, 40],
+      "size": [196, 64],
+      "sources": [
+        { "path": "lib/presentation/screens/home_screen.dart", "line": 40, "end_line": 63 },
+        { "path": "lib/presentation/screens/home_screen.dart", "line": 239, "end_line": 263 },
+        { "path": "lib/infrastructure/media_engine_factory.dart", "line": 7, "end_line": 14 }
+      ]
+    },
+    {
+      "id": "domain",
+      "type": "backend",
+      "label": "Dominio Dart",
+      "sublabel": "IMediaEngine e IAppUpdater",
+      "pos": [390, 40],
+      "size": [196, 64],
+      "sources": [
+        { "path": "lib/domain/ports/media_engine_port.dart", "line": 1, "end_line": 23 },
+        { "path": "lib/domain/ports/app_updater_port.dart", "line": 72, "end_line": 77 }
+      ]
+    },
+    {
+      "id": "desktop-engine",
+      "type": "backend",
+      "label": "Motor de escritorio",
+      "sublabel": "Dart · yt-dlp · FFmpeg",
+      "pos": [390, 191],
+      "size": [196, 64],
+      "sources": [
+        { "path": "lib/infrastructure/desktop/desktop_process_engine.dart", "line": 13, "end_line": 26 },
+        { "path": "lib/infrastructure/desktop/desktop_process_engine.dart", "line": 213, "end_line": 255 },
+        { "path": "lib/infrastructure/desktop/desktop_process_engine.dart", "line": 561, "end_line": 611 }
+      ]
+    },
+    {
+      "id": "android-adapters",
+      "type": "backend",
+      "label": "Adaptadores de Android",
+      "sublabel": "Motor y actualizador en Dart",
+      "pos": [35, 191],
+      "size": [196, 64],
+      "sources": [
+        { "path": "lib/infrastructure/android/android_native_engine.dart", "line": 11, "end_line": 17 },
+        { "path": "lib/infrastructure/android/android_native_engine.dart", "line": 75, "end_line": 94 },
+        { "path": "lib/infrastructure/android/android_app_updater.dart", "line": 6, "end_line": 30 }
+      ]
+    },
+    {
+      "id": "android-native",
+      "type": "backend",
+      "label": "Android nativo",
+      "sublabel": "Kotlin · descargas e instalación",
+      "pos": [35, 315],
+      "size": [196, 64],
+      "sources": [
+        { "path": "android/app/src/main/kotlin/com/example/media_downloader/MainActivity.kt", "line": 41, "end_line": 49 },
+        { "path": "android/app/src/main/kotlin/com/example/media_downloader/MainActivity.kt", "line": 208, "end_line": 236 },
+        { "path": "android/app/src/main/kotlin/com/example/media_downloader/DownloadService.kt", "line": 161, "end_line": 200 }
+      ]
+    }
+  ],
+  "connections": [
+    { "id": "ui-ports", "from": "presentation", "to": "domain", "label": "usa los contratos", "variant": "emphasis" },
+    { "id": "desktop-port", "from": "desktop-engine", "to": "domain", "label": "implementa IMediaEngine" },
+    { "id": "android-ports", "from": "android-adapters", "to": "domain", "label": "implementan ambos" },
+    { "id": "ui-android", "from": "presentation", "to": "android-adapters", "label": "recupera descargas" },
+    { "id": "metadata-parser", "from": "android-adapters", "to": "desktop-engine", "label": "reutiliza el parser" },
+    { "id": "android-channels", "from": "android-adapters", "to": "android-native", "label": "canales de Flutter", "variant": "emphasis" }
+  ]
+}

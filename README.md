@@ -37,40 +37,22 @@
 
 ## 🏗️ Arquitectura del Sistema
 
-El proyecto implementa los principios de **Clean Architecture** y el patrón **Hexagonal (Ports & Adapters)**, asegurando que la lógica de negocio permanezca pura, testeable y totalmente independiente del sistema operativo o motor CLI subyacente.
+Sonavi usa una **arquitectura por capas** con **puertos y adaptadores** para el motor multimedia y el actualizador de Android.
 
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│                        Capa de Presentación (UI)                      │
-│        Material 3 • Canvas Dual-Track Painter • Tarjetas Reactivas     │
-└───────────────────────────────────┬────────────────────────────────────┘
-                                    │ consume Streams y Notificaciones
-┌───────────────────────────────────▼────────────────────────────────────┐
-│                    Capa de Dominio (Pure Dart Core)                    │
-│   Modelos Inmutables: MediaInfo, DownloadProgress, StreamOption        │
-│   Contrato / Puerto: IMediaEngine (media_engine_port.dart)             │
-└───────────────────────┬───────────────────────────────┬────────────────┘
-                        │ implementa contrato           │
-       ┌────────────────▼──────────────┐ ┌──────────────▼──────────────┐
-       │     Infrastructure (Desktop)  │ │   Infrastructure (Android)  │
-       │   DesktopProcessEngine        │ │   AndroidNativeEngine       │
-       │   • YouTube directo (Dart)    │ │   • YouTube directo (Kotlin)│
-       │   • Subprocesos dart:io       │ │   • MethodChannel/EventCh.  │
-       │   • Pipes async yt-dlp        │ │   • youtubedl-android       │
-       │   • Muxing FFmpeg             │ │     (yt-dlp + QuickJS)      │
-       │   • Node.js EJS Runtime       │ │   • MediaTools (sin FFmpeg) │
-       │                               │ │   • DownloadService         │
-       │                               │ │   • MediaStore / SAF        │
-       └───────────────────────────────┘ └─────────────────────────────┘
-```
+- **Presentación (`lib/presentation/`).** `HomeScreen` coordina el análisis, la descarga y el estado que muestra Flutter. Obtiene el motor a través de `MediaEngineFactory` y, en Android, conecta el actualizador y recupera el progreso de las descargas en segundo plano.
+- **Dominio (`lib/domain/`).** Contiene modelos en Dart y los contratos `IMediaEngine` e `IAppUpdater`. El primero define cómo analizar, descargar y cancelar. El segundo define cómo consultar e instalar actualizaciones.
+- **Infraestructura (`lib/infrastructure/`).** `DesktopProcessEngine` y `AndroidNativeEngine` implementan el contrato multimedia. `AndroidAppUpdater` implementa el contrato de actualización. Los adaptadores de Android se comunican con Kotlin por canales de Flutter. El motor Android también reutiliza el analizador de metadatos del motor de escritorio.
+
+![Dependencias de Sonavi entre la presentación, los puertos en Dart, el motor de escritorio y los adaptadores de Android](docs/architecture/sonavi.svg)
+
+Las flechas muestran dependencias entre componentes. El [modelo editable del diagrama](docs/architecture/sonavi.architecture.json) incluye las referencias al código y se renderiza con [Archify](https://github.com/tt-a1i/archify).
 
 ### Flujo de Datos Reactivo
 
-1. **Captura y Sanitización:** `UrlInputCard` recibe la URL y la valida contra `MediaUrlValidator`, descartando protocolos inseguros y limpiando hashes de tracking.
-2. **Extracción de Metadatos:** `HomeScreen` delega a `DesktopProcessEngine.analyzeUrl()`. Con YouTube, `YouTubeDirectClient` hace una sola petición al API de YouTube (< 1 s); con el resto de sitios, o si eso falla, se invoca `yt-dlp --dump-json --js-runtimes node <url>`. En ambos casos el resultado tiene la forma del JSON de yt-dlp y se convierte en un modelo inmutable `MediaInfo`.
-3. **Selección y Configuración:** El usuario elige la resolución o códec en `QualitySelectorCard`.
-4. **Pipeline de Descarga Asíncrono:** `DesktopProcessEngine.download()` descarga YouTube por HTTP directo (bloques de 10 MB, 4 conexiones) y el resto con yt-dlp; FFmpeg une las pistas o convierte el audio. El avance se expone como `Stream<DownloadProgress>`.
-5. **Renderizado en UI:** `DownloadProgressCard` escucha el `Stream` y actualiza reactivamente la barra de progreso, la velocidad y las métricas de tiempo sin bloquear el hilo principal.
+1. `HomeScreen` recibe y valida el enlace con `MediaUrlValidator` y llama a `IMediaEngine.analyzeUrl()`. El motor elegido para la plataforma devuelve `MediaInfo` con los formatos disponibles.
+2. La persona elige la resolución o el códec. `HomeScreen` prepara la carpeta de destino a través de `DownloadFoldersController` e inicia la descarga con `IMediaEngine.download()`.
+3. En escritorio, el motor usa HTTP directo para YouTube cuando está disponible, recurre a yt-dlp cuando corresponde y usa FFmpeg para combinar pistas o convertir audio. En Android, el adaptador solicita la descarga a `DownloadService`, que procesa el contenido con el motor Kotlin y exporta el archivo mediante MediaStore o SAF.
+4. `HomeScreen` escucha el `Stream<DownloadProgress>` y pasa el último estado a `DownloadProgressCard`. En Android, el servicio también publica el progreso en una notificación.
 
 ---
 
@@ -96,7 +78,7 @@ El proyecto implementa los principios de **Clean Architecture** y el patrón **H
 
 ## 📱 Android
 
-La app usa el mismo dominio y la misma UI; solo cambia el adaptador (`AndroidNativeEngine` + código Kotlin en `android/app/src/main/kotlin/`).
+Android comparte los modelos, contratos y pantallas de Flutter. `AndroidNativeEngine` conecta la interfaz con el código Kotlin en `android/app/src/main/kotlin/`, donde se ejecutan el análisis, las descargas y las integraciones del sistema.
 
 * **YouTube sin yt-dlp:** `YouTubeFastExtractor` hace una sola petición al API de YouTube con el cliente `ios_producer` (el mismo que usa yt-dlp), que entrega URLs directas sin desafío JavaScript y funciona con música con licencia. `DirectDownloader` baja vídeo y audio en paralelo, en bloques de 10 MB con 4 conexiones. Si algo falla, se reintenta con yt-dlp.
 * **Resto de sitios:** [`youtubedl-android`](https://github.com/JunkFood02/youtubedl-android) ejecuta yt-dlp con Python embebido y QuickJS. yt-dlp se actualiza en segundo plano como máximo una vez cada 24 h. A igual resolución se prefiere HTTPS sobre HLS.
@@ -260,12 +242,15 @@ lib/
 │   │   ├── media_info.dart                  # Metadatos del contenido (título, duración, formatos)
 │   │   └── stream_option.dart               # Opciones seleccionables de video y audio
 │   └── ports/
-│       └── media_engine_port.dart           # Interfaz abstracta IMediaEngine
+│       ├── app_updater_port.dart            # Contrato IAppUpdater y modelos de actualización
+│       └── media_engine_port.dart           # Contrato IMediaEngine
 │
 ├── infrastructure/                          # Capa de Infraestructura (Adaptadores)
 │   ├── android/
+│   │   ├── android_app_updater.dart         # Consulta de versiones y puente con el instalador de Android
 │   │   ├── android_native_engine.dart       # Puente con el motor nativo (MethodChannel/EventChannel)
 │   │   ├── device_permissions.dart          # Estado y solicitud de permisos de Android
+│   │   ├── github_releases.dart             # Versiones, APK compatible y sumas SHA-256
 │   │   └── shared_text.dart                 # Enlaces compartidos desde otras apps
 │   ├── desktop/
 │   │   └── desktop_process_engine.dart      # Motor CLI: subprocesos yt-dlp + FFmpeg + Node.js
@@ -277,6 +262,7 @@ lib/
 │
 ├── presentation/                            # Capa de Presentación (Flutter UI)
 │   ├── controllers/
+│   │   ├── app_update_controller.dart      # Estado y progreso de las actualizaciones
 │   │   └── download_folders_controller.dart # Carpetas de video y audio (preferencias y valores por defecto)
 │   ├── screens/
 │   │   └── home_screen.dart                 # Pantalla principal y orquestador del estado
@@ -286,7 +272,7 @@ lib/
 │       ├── media_preview_card.dart          # Tarjeta con miniatura y metadatos del autor
 │       ├── media_preview_skeleton.dart      # Esqueleto de carga durante el análisis
 │       ├── quality_selector_card.dart       # Selector de resolución y códecs de audio con su peso
-│       ├── settings_sheet.dart              # Hoja de Ajustes: carpetas y permisos
+│       ├── settings_sheet.dart              # Ajustes de carpetas, permisos y actualizaciones
 │       └── url_input_card.dart              # Campo de texto para URL con pegado inteligente
 │
 └── main.dart                                # Punto de entrada y captura de errores en zona segura
