@@ -4,9 +4,10 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../domain/models/media_info.dart';
 import '../../domain/models/stream_option.dart';
+
 /// Selector interactivo y ergonómico de formatos y calidades multimedia.
 /// Implementa la estética glassmórfica oscura de [design.html] con:
-/// - Control segmentado de modo (Video MP4 / Solo Audio).
+/// - Control segmentado de modo (Video / Audio).
 /// - Cuadrícula compacta de 2 columnas con insignias tonales e indicadores de selección.
 /// - Botón de acción con gradiente vibrante y resplandor.
 /// - Borde reactivo dinámico (Cian para Video, Fucsia para Audio).
@@ -73,7 +74,6 @@ class _QualitySelectorCardState extends State<QualitySelectorCard> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final options = _currentOptions;
     final isVideo = _selectedType == StreamType.video;
 
@@ -129,95 +129,90 @@ class _QualitySelectorCardState extends State<QualitySelectorCard> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-            // Encabezado y control segmentado (Video / Audio)
-            _buildHeader(context),
-            const SizedBox(height: 14),
-
-            // Línea divisoria
-            Divider(
-              color: Colors.white.withValues(alpha: 0.06),
-              height: 1,
-              thickness: 1,
-            ),
-            const SizedBox(height: 12),
-
-            // Encabezado de la cuadrícula de opciones
-            Row(
-              children: [
-                Icon(
-                  isVideo ? Icons.tune_rounded : Icons.equalizer_rounded,
-                  size: 15,
-                  color: isVideo ? const Color(0xFFA855F7) : const Color(0xFF06B6D4),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  isVideo ? 'Resoluciones disponibles:' : 'Formatos y códecs de audio:',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFFE2E8F0),
-                    letterSpacing: 0.3,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-
-            // Cuadrícula Compacta de 2 Columnas (40px por fila)
-            if (options.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 20.0),
-                child: Center(
-                  child: Text(
-                    'No hay opciones disponibles para este modo.',
-                    style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
-                  ),
-                ),
-              )
-            else
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final int crossAxisCount = constraints.maxWidth < 360 ? 1 : 2;
-
-                  return GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: crossAxisCount,
-                      crossAxisSpacing: 8,
-                      mainAxisSpacing: 8,
-                      mainAxisExtent: 40,
-                    ),
-                    itemCount: options.length,
-                    itemBuilder: (context, index) {
-                      final opt = options[index];
-                      final isSelected = _selectedOption == opt;
-
-                      return _OptionTile(
-                        option: opt,
-                        isSelected: isSelected,
-                        isAudio: !isVideo,
-                        onTap: widget.isDownloading
-                            ? null
-                            : () => setState(() => _selectedOption = opt),
-                      );
-                    },
-                  );
-                },
+              _buildHeader(),
+              const SizedBox(height: 14),
+              Divider(
+                color: Colors.white.withValues(alpha: 0.06),
+                height: 1,
+                thickness: 1,
               ),
-
-            const SizedBox(height: 16),
-
-            // Botón de acción principal de Descarga
-            _buildDownloadButton(context, theme),
-          ],
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Icon(
+                    isVideo ? Icons.tune_rounded : Icons.equalizer_rounded,
+                    size: 15,
+                    color: isVideo ? const Color(0xFFA855F7) : const Color(0xFF06B6D4),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      isVideo ? 'Resoluciones disponibles:' : 'Formatos y códecs de audio:',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFFE2E8F0),
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              if (options.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 20.0),
+                  child: Center(
+                    child: Text(
+                      'No hay opciones disponibles para este modo.',
+                      style: TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
+                    ),
+                  ),
+                )
+              else
+                _buildOptions(options, isAudio: !isVideo),
+              const SizedBox(height: 16),
+              _buildDownloadButton(),
+            ],
+          ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 
-  Widget _buildHeader(BuildContext context) {
+  Widget _buildOptions(List<StreamOption> options, {required bool isAudio}) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final platform = Theme.of(context).platform;
+        final isMobile = platform == TargetPlatform.android || platform == TargetPlatform.iOS;
+        const gap = 8.0;
+        final minColumnWidth = isMobile ? 104.0 : 176.0;
+        final useTwoColumns = constraints.maxWidth >= 2 * minColumnWidth + gap;
+        final tileWidth = useTwoColumns ? (constraints.maxWidth - gap) / 2 : constraints.maxWidth;
+
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final option in options)
+              SizedBox(
+                width: tileWidth,
+                height: isMobile ? null : 40,
+                child: _OptionTile(
+                  option: option,
+                  isSelected: _selectedOption == option,
+                  isAudio: isAudio,
+                  isMobile: isMobile,
+                  onTap: widget.isDownloading ? null : () => setState(() => _selectedOption = option),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildHeader() {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isCompact = constraints.maxWidth < 420;
@@ -245,7 +240,7 @@ class _QualitySelectorCardState extends State<QualitySelectorCard> {
           ],
         );
 
-        final toggleWidget = _buildModeToggle();
+        final toggleWidget = _buildModeToggle(expandTabs: isCompact);
 
         if (isCompact) {
           return Column(
@@ -259,18 +254,19 @@ class _QualitySelectorCardState extends State<QualitySelectorCard> {
         }
 
         return Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            titleWidget,
-            toggleWidget,
+            Expanded(child: titleWidget),
+            const SizedBox(width: 12),
+            Flexible(child: Align(alignment: Alignment.centerRight, child: toggleWidget)),
           ],
         );
       },
     );
   }
 
-  Widget _buildModeToggle() {
+  Widget _buildModeToggle({required bool expandTabs}) {
     final isVideo = _selectedType == StreamType.video;
+    final fit = expandTabs ? FlexFit.tight : FlexFit.loose;
 
     return Container(
       padding: const EdgeInsets.all(3),
@@ -286,9 +282,10 @@ class _QualitySelectorCardState extends State<QualitySelectorCard> {
         mainAxisSize: MainAxisSize.min,
         children: [
           _buildModeTab(
-            label: 'Video (MP4)',
+            label: 'Video',
             icon: Icons.videocam_rounded,
             isSelected: isVideo,
+            fit: fit,
             gradient: const LinearGradient(
               colors: [Color(0xFF9333EA), Color(0xFF4F46E5)],
               begin: Alignment.topLeft,
@@ -305,9 +302,10 @@ class _QualitySelectorCardState extends State<QualitySelectorCard> {
           ),
           const SizedBox(width: 4),
           _buildModeTab(
-            label: 'Solo Audio',
+            label: 'Audio',
             icon: Icons.headphones_rounded,
             isSelected: !isVideo,
+            fit: fit,
             gradient: const LinearGradient(
               colors: [Color(0xFF06B6D4), Color(0xFF2563EB)],
               begin: Alignment.topLeft,
@@ -331,48 +329,55 @@ class _QualitySelectorCardState extends State<QualitySelectorCard> {
     required String label,
     required IconData icon,
     required bool isSelected,
+    required FlexFit fit,
     required Gradient gradient,
     required Color shadowColor,
     required VoidCallback onTap,
   }) {
-    return InkWell(
-      onTap: widget.isDownloading ? null : onTap,
-      borderRadius: BorderRadius.circular(9),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6.5),
-        decoration: BoxDecoration(
-          gradient: isSelected ? gradient : null,
-          color: isSelected ? null : Colors.transparent,
-          borderRadius: BorderRadius.circular(9),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: shadowColor,
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 15,
-              color: isSelected ? Colors.white : const Color(0xFF94A3B8),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+    return Flexible(
+      fit: fit,
+      child: InkWell(
+        onTap: widget.isDownloading ? null : onTap,
+        borderRadius: BorderRadius.circular(9),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6.5),
+          decoration: BoxDecoration(
+            gradient: isSelected ? gradient : null,
+            color: isSelected ? null : Colors.transparent,
+            borderRadius: BorderRadius.circular(9),
+            boxShadow: isSelected
+                ? [
+                    BoxShadow(
+                      color: shadowColor,
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 15,
                 color: isSelected ? Colors.white : const Color(0xFF94A3B8),
               ),
-            ),
-          ],
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color: isSelected ? Colors.white : const Color(0xFF94A3B8),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -385,7 +390,7 @@ class _QualitySelectorCardState extends State<QualitySelectorCard> {
     return size == null ? action : '$action · $size';
   }
 
-  Widget _buildDownloadButton(BuildContext context, ThemeData theme) {
+  Widget _buildDownloadButton() {
     final bool isEnabled = !widget.isDownloading && _selectedOption != null;
     final bool isVideo = _selectedType == StreamType.video;
 
@@ -403,9 +408,9 @@ class _QualitySelectorCardState extends State<QualitySelectorCard> {
 
     return SizedBox(
       width: double.infinity,
-      height: 48,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
+        constraints: const BoxConstraints(minHeight: 48),
         decoration: BoxDecoration(
           gradient: isEnabled ? activeGradient : null,
           color: isEnabled
@@ -433,29 +438,35 @@ class _QualitySelectorCardState extends State<QualitySelectorCard> {
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: isEnabled ? () => widget.onStartDownload(_selectedOption!) : null,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  isVideo ? Icons.download_rounded : Icons.audiotrack_rounded,
-                  size: 19,
-                  color: isEnabled
-                      ? Colors.white
-                      : const Color(0xFF64748B),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  _downloadLabel(isVideo),
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    isVideo ? Icons.download_rounded : Icons.audiotrack_rounded,
+                    size: 19,
                     color: isEnabled
                         ? Colors.white
                         : const Color(0xFF64748B),
-                    letterSpacing: 0.2,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      _downloadLabel(isVideo),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: isEnabled
+                            ? Colors.white
+                            : const Color(0xFF64748B),
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -468,12 +479,14 @@ class _OptionTile extends StatelessWidget {
   final StreamOption option;
   final bool isSelected;
   final bool isAudio;
+  final bool isMobile;
   final VoidCallback? onTap;
 
   const _OptionTile({
     required this.option,
     required this.isSelected,
     required this.isAudio,
+    required this.isMobile,
     required this.onTap,
   });
 
@@ -503,8 +516,6 @@ class _OptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final badgeLabel = _getShortBadge();
-    final cleanLabel = _getLabel();
     final size = Formatters.formatSize(option.filesize, approx: option.filesizeIsApprox);
 
     final Color activeAccent = isAudio
@@ -515,6 +526,53 @@ class _OptionTile extends StatelessWidget {
         ? const Color(0xFF0369A1).withValues(alpha: 0.25)
         : const Color(0xFF581C87).withValues(alpha: 0.25);
 
+    final badge = Container(
+      padding: EdgeInsets.symmetric(horizontal: isMobile ? 4 : 6, vertical: 2),
+      decoration: BoxDecoration(
+        gradient: isSelected
+            ? LinearGradient(
+                colors: isAudio
+                    ? const [Color(0xFF06B6D4), Color(0xFF3B82F6)]
+                    : const [Color(0xFFA855F7), Color(0xFF6366F1)],
+              )
+            : null,
+        color: isSelected ? null : Colors.white.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(5),
+        border: isSelected ? null : Border.all(color: Colors.white.withValues(alpha: 0.04)),
+      ),
+      child: Text(
+        _getShortBadge(),
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: isSelected ? FontWeight.w800 : FontWeight.w700,
+          letterSpacing: 0.3,
+          color: isSelected ? Colors.white : const Color(0xFF94A3B8),
+        ),
+      ),
+    );
+    final label = Text(
+      _getLabel(),
+      style: TextStyle(
+        fontSize: isMobile && isAudio ? 11 : 12,
+        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+        color: isSelected ? Colors.white : const Color(0xFFCBD5E1),
+      ),
+      maxLines: isMobile && !isAudio ? 2 : 1,
+      overflow: TextOverflow.ellipsis,
+    );
+    final weight = size == null
+        ? null
+        : Text(
+            size,
+            textAlign: TextAlign.end,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              fontFamily: 'monospace',
+              color: isSelected ? activeAccent : const Color(0xFF94A3B8),
+            ),
+          );
+
     return Tooltip(
       message: option.label,
       child: InkWell(
@@ -522,7 +580,8 @@ class _OptionTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          constraints: isMobile ? const BoxConstraints(minHeight: 48) : null,
+          padding: EdgeInsets.symmetric(horizontal: isMobile ? 7 : 10, vertical: 6),
           decoration: BoxDecoration(
             color: isSelected ? activeContainerBg : Colors.black.withValues(alpha: 0.35),
             borderRadius: BorderRadius.circular(10),
@@ -542,69 +601,33 @@ class _OptionTile extends StatelessWidget {
                   ]
                 : null,
           ),
-          child: Row(
-            children: [
-              // Badge de resolución / formato (FHD, 4K, MP3...)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  gradient: isSelected
-                      ? (isAudio
-                          ? const LinearGradient(
-                              colors: [Color(0xFF06B6D4), Color(0xFF3B82F6)],
-                            )
-                          : const LinearGradient(
-                              colors: [Color(0xFFA855F7), Color(0xFF6366F1)],
-                            ))
-                      : null,
-                  color: isSelected ? null : Colors.white.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(5),
-                  border: isSelected
-                      ? null
-                      : Border.all(
-                          color: Colors.white.withValues(alpha: 0.04),
-                          width: 1,
+          child: isMobile
+              ? Align(
+                  alignment: Alignment.centerLeft,
+                  child: OverflowBar(
+                    alignment: weight == null ? MainAxisAlignment.start : MainAxisAlignment.spaceBetween,
+                    spacing: 6,
+                    overflowSpacing: 2,
+                    children: [
+                      if (isAudio)
+                        Wrap(
+                          spacing: 5,
+                          runSpacing: 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [badge, label],
+                        )
+                      else
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [badge, const SizedBox(width: 5), Flexible(child: label)],
                         ),
-                ),
-                child: Text(
-                  badgeLabel,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w700,
-                    letterSpacing: 0.3,
-                    color: isSelected ? Colors.white : const Color(0xFF94A3B8),
+                      if (weight != null) weight,
+                    ],
                   ),
+                )
+              : Row(
+                  children: [badge, const SizedBox(width: 8), Expanded(child: label), if (weight != null) weight],
                 ),
-              ),
-              const SizedBox(width: 8),
-
-              // Etiqueta de resolución o tasa de bits
-              Expanded(
-                child: Text(
-                  cleanLabel,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                    color: isSelected ? Colors.white : const Color(0xFFCBD5E1),
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-
-              // Peso del archivo (o nada si la plataforma no lo informa)
-              if (size != null)
-                Text(
-                  size,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: 'monospace',
-                    color: isSelected ? activeAccent : const Color(0xFF94A3B8),
-                  ),
-                ),
-            ],
-          ),
         ),
       ),
     );
