@@ -55,7 +55,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version_step.outputs.tag }}
-          name: Media Downloader ${{ steps.version_step.outputs.tag }}
+          name: Sonavi ${{ steps.version_step.outputs.tag }}
           generate_release_notes: true
           draft: false
           prerelease: false

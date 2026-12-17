@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # build-linux-bundle.sh
-# Compila y empaqueta Media Downloader para Linux en formatos .deb y .tar.gz
+# Compila y empaqueta Sonavi para Linux en formatos .deb y .tar.gz
 # ==============================================================================
 
 set -euo pipefail
@@ -39,7 +39,7 @@ if [ -z "$VERSION" ]; then
 fi
 
 echo "===================================================="
-echo "   Media Downloader - Empaquetador para Linux       "
+echo "   Sonavi - Empaquetador para Linux                 "
 echo "   Versión: $VERSION                                "
 echo "===================================================="
 
@@ -139,7 +139,7 @@ cat << 'EOF' > "$STAGE_DEB/usr/share/applications/io.github.jesusc1755.mediadown
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=Media Downloader
+Name=Sonavi
 Comment=Descargas de Audio y Video con yt-dlp y FFmpeg
 Exec=/usr/bin/media_downloader %u
 Icon=io.github.jesusc1755.mediadownloader
@@ -167,10 +167,10 @@ Version: $VERSION
 Section: utils
 Priority: optional
 Architecture: amd64
-Maintainer: Media Downloader Developers
+Maintainer: Sonavi Developers
 Depends: libc6, libgtk-3-0 (>= 3.24.0), ffmpeg
 Recommends: nodejs
-Description: Media Downloader for Linux Desktop
+Description: Sonavi for Linux Desktop
  Interfaz gráfica moderna en Flutter para descargas multimedia de audio y video
  utilizando yt-dlp y FFmpeg.
 EOF

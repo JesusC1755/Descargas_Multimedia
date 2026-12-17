@@ -26,7 +26,7 @@ import '../widgets/quality_selector_card.dart';
 import '../widgets/settings_sheet.dart';
 import '../widgets/url_input_card.dart';
 
-/// Pantalla principal adaptativa de Media Downloader.
+/// Pantalla principal adaptativa de Sonavi.
 /// Orquesta la verificación de dependencias del sistema (yt-dlp, FFmpeg),
 /// atajos de teclado de escritorio, layouts responsivos (Desktop vs Mobile)
 /// y el ciclo de vida de descargas.

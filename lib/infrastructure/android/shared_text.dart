@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
-/// Texto que otras apps comparten con Media Downloader (menú Compartir de Android),
+/// Texto que otras apps comparten con Sonavi (menú Compartir de Android),
 /// normalmente "Título https://…".
 class SharedText {
   static const MethodChannel _channel = MethodChannel('com.example.media_downloader/share');

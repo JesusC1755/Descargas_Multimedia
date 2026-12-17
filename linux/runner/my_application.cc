@@ -29,10 +29,10 @@ static void my_application_activate(GApplication* application) {
   // with the application's cyber / dark theme across all desktop environments (including Cinnamon).
   GtkHeaderBar* header_bar = GTK_HEADER_BAR(gtk_header_bar_new());
   gtk_widget_show(GTK_WIDGET(header_bar));
-  gtk_header_bar_set_title(header_bar, "Media Downloader");
+  gtk_header_bar_set_title(header_bar, "Sonavi");
   gtk_header_bar_set_show_close_button(header_bar, TRUE);
   gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
-  gtk_window_set_title(window, "Media Downloader");
+  gtk_window_set_title(window, "Sonavi");
 
   // Apply custom dark cyber styling for the window headerbar and title buttons
   GtkCssProvider* provider = gtk_css_provider_new();

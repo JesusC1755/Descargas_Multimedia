@@ -1,4 +1,4 @@
-# PKGBUILD de Media Downloader para Arch Linux y derivadas (CachyOS, Manjaro, EndeavourOS…).
+# PKGBUILD de Sonavi para Arch Linux y derivadas (CachyOS, Manjaro, EndeavourOS…).
 # Empaqueta el bundle ya compilado del .tar.gz portable; lo genera build-arch-package.sh.
 # yt-dlp y FFmpeg vienen de los repositorios de Arch (pacman los mantiene al día), por eso
 # se quita la copia de yt-dlp que trae el portable en tools/.
@@ -36,7 +36,7 @@ WRAPPER
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=Media Downloader
+Name=Sonavi
 Comment=Descargas de audio y video con yt-dlp y FFmpeg
 Exec=/usr/bin/media-downloader %u
 Icon=$_appid

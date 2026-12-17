@@ -176,7 +176,7 @@ class AppUpdateInstaller(private val activity: Activity) {
         if (archive.versionName != version || PackageInfoCompat.getLongVersionCode(archive) <=
             PackageInfoCompat.getLongVersionCode(installed)
         ) {
-            throw UpdateFailure("El APK no corresponde a una versión posterior de Media Downloader.")
+            throw UpdateFailure("El APK no corresponde a una versión posterior de ${activity.getString(R.string.app_name)}.")
         }
     }
 

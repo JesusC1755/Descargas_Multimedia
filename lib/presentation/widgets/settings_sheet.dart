@@ -118,7 +118,7 @@ class _UpdatesSection extends StatelessWidget {
             final progress when progress < 1 => 'Descargando $latest (${(progress * 100).round()} %)…',
             _ => 'Verificando el APK…',
           },
-          AppUpdateStatus.needsPermission => 'Permite instalar apps desde Media Downloader y vuelve a tocar Instalar.',
+          AppUpdateStatus.needsPermission => 'Permite instalar apps desde Sonavi y vuelve a tocar Instalar.',
           AppUpdateStatus.ready => 'APK listo para instalar.',
           AppUpdateStatus.error => updates.error!,
         };

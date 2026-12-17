@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Script de Ayuda para Lanzar Media Downloader en Docker
+# Script de Ayuda para Lanzar Sonavi en Docker
 # Gestiona permisos temporales de X11, detección de rutas y ejecución en contenedor.
 # ==============================================================================
 
@@ -15,7 +15,7 @@ RED='\033[0;31m'
 NC='\033[0m'
 
 echo -e "${BOLD}${BLUE}╔══════════════════════════════════════════════════════╗${NC}"
-echo -e "${BOLD}${BLUE}║       Media Downloader - Launcher Contenerizado      ║${NC}"
+echo -e "${BOLD}${BLUE}║       Sonavi - Launcher Contenerizado                ║${NC}"
 echo -e "${BOLD}${BLUE}╚══════════════════════════════════════════════════════╝${NC}"
 
 # 1. Resolver o crear la carpeta de descargas en el host

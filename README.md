@@ -1,4 +1,4 @@
-# 🎬 Media Downloader (Desktop & Multiplatform)
+# 🎬 Sonavi
 
 <div align="center">
 
@@ -127,7 +127,7 @@ Desde la versión 1.3.0, **Ajustes → Actualizaciones** permite descargar la ú
 
 ## 🎨 Canvas y Experiencia Visual de Usuario
 
-A diferencia de interfaces estáticas convencionales, Media Downloader incorpora un fondo dinámico de alto impacto estético desarrollado sobre el **Canvas nativo de Flutter** mediante `CustomPainter`:
+Sonavi incorpora un fondo dinámico dibujado con el **Canvas nativo de Flutter** mediante `CustomPainter`:
 
 ### `AmbientMeshBackground` (`lib/presentation/widgets/ambient_mesh_background.dart`)
 * **Pipeline Gráfico GPU:** Renderizado en un `RepaintBoundary` alimentado por un `AnimationController` continuo a 60 FPS, garantizando que las animaciones matemáticas no provoquen repintados innecesarios del árbol de widgets interactivo.
@@ -222,8 +222,8 @@ Si deseas compilar y ejecutar el proyecto localmente sin Docker:
 
 ```bash
 # 1. Clonar el repositorio
-git clone https://github.com/JesusC1755/Descargas_Multimedia.git
-cd Descargas_Multimedia
+git clone https://github.com/JesusC1755/Descargas_Multimedia.git Sonavi
+cd Sonavi
 
 # 2. Obtener dependencias de Dart/Flutter
 flutter pub get

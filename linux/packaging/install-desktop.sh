@@ -20,7 +20,7 @@ else
     BIN_PATH="$PROJECT_ROOT/build/linux/x64/release/bundle/media_downloader"
 fi
 
-echo "==> Configurando integración de escritorio para Media Downloader..."
+echo "==> Configurando integración de escritorio para Sonavi..."
 
 # 1. Crear directorios estándar XDG si no existen
 ICON_DIR="$HOME/.local/share/icons/hicolor"
@@ -49,7 +49,7 @@ cat <<EOF > "$DESKTOP_FILE"
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=Media Downloader
+Name=Sonavi
 Comment=Descargas de Audio y Video con yt-dlp y FFmpeg
 Exec=$BIN_PATH %u
 Icon=io.github.jesusc1755.mediadownloader

@@ -1,6 +1,6 @@
 # ==============================================================================
 # build-windows-bundle.ps1
-# Script PowerShell para compilar y empaquetar Media Downloader en Windows
+# Script PowerShell para compilar y empaquetar Sonavi en Windows
 # ==============================================================================
 
 [CmdletBinding()]
@@ -16,7 +16,7 @@ $ProjectRoot = (Resolve-Path "$ScriptDir\..\..").Path
 Set-Location $ProjectRoot
 
 Write-Host "====================================================" -ForegroundColor Cyan
-Write-Host "   Media Downloader - Empaquetador para Windows     " -ForegroundColor Cyan
+Write-Host "   Sonavi - Empaquetador para Windows               " -ForegroundColor Cyan
 Write-Host "====================================================" -ForegroundColor Cyan
 
 # 1. Compilacion de Flutter en modo Release (a menos que se indique -SkipBuild)

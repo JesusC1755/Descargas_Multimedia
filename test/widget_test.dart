@@ -11,6 +11,7 @@ void main() {
     // El fondo animado nunca "se asienta": avanzar un tiempo fijo en lugar de pumpAndSettle.
     await tester.pump(const Duration(milliseconds: 500));
 
+    expect(tester.widget<MaterialApp>(find.byType(MaterialApp)).title, 'Sonavi');
     expect(find.text('Analizar'), findsOneWidget);
     expect(find.byIcon(Icons.settings_rounded), findsOneWidget);
   });

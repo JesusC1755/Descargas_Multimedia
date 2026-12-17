@@ -1,7 +1,7 @@
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=Media Downloader
+Name=Sonavi
 Comment=Descargas de Audio y Video con yt-dlp y FFmpeg
 Exec=media_downloader %u
 Icon=media_downloader
