@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_location_open_folder">Abrir carpeta</string>
+    <string name="download_location_title">Ubicación de la descarga</string>
+    <string name="download_location_message">El explorador no pudo abrir la carpeta. El archivo se guardó en:\n\n%1$s</string>
+    <string name="download_location_open_file">Abrir archivo</string>
+    <string name="download_location_open_failed">No se pudo abrir el archivo. Comprueba que siga en esa ubicación y que tengas un reproductor compatible.</string>
+    <string name="download_location_close">Cerrar</string>
+</resources>

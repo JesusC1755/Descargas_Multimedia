@@ -1,7 +1,6 @@
 package com.example.media_downloader
 
 import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -55,7 +54,7 @@ class MainActivity : FlutterActivity() {
                     val uri = call.argument<String>("uri")
                     result.success(uri != null && MediaExporter.hasTreeAccess(applicationContext, uri))
                 }
-                "openFolder" -> result.success(openFolder(call.argument<String>("treeUri"), call.argument<String>("subdir")))
+                "openFolder" -> result.success(MediaExporter.openFolder(this, call.argument<String>("treeUri"), call.argument<String>("subdir")))
                 "releaseUnusedFolders" -> {
                     val keep = call.argument<List<String>>("keep").orEmpty().map(Uri::parse).toSet()
                     MediaExporter.releaseUnusedTreePermissions(applicationContext, keep)
@@ -267,26 +266,6 @@ class MainActivity : FlutterActivity() {
         mainScope.cancel()
         engineScope.cancel()
         super.onDestroy()
-    }
-
-    /** Abre la carpeta en el primer explorador de archivos que acepte alguno de los intents. */
-    private fun openFolder(treeUri: String?, subdir: String?): Boolean {
-        val intents = try {
-            MediaExporter.openFolderIntents(treeUri, subdir)
-        } catch (e: Exception) {
-            Log.w(TAG, "URI de carpeta inválido: ${e.message}")
-            return false
-        }
-        for (intent in intents) {
-            try {
-                startActivity(intent)
-                return true
-            } catch (_: ActivityNotFoundException) {
-            } catch (e: SecurityException) {
-                Log.w(TAG, "Sin permiso para abrir ${intent.data}: ${e.message}")
-            }
-        }
-        return false
     }
 
     /** Selector de carpetas del sistema (SAF); [initialUri] abre el selector en la carpeta actual. */

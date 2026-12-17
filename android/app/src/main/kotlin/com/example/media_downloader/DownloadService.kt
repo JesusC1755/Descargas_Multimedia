@@ -199,7 +199,8 @@ class DownloadService : Service() {
                     "filePath" to exported.displayPath,
                     "uri" to exported.uri.toString(),
                     "step" to "¡Descarga Exitosa!",
-                )
+                ),
+                exported = exported,
             )
         } catch (e: Throwable) {
             if (timeoutReached) {
@@ -367,11 +368,11 @@ class DownloadService : Service() {
 
     // --- Estado y notificaciones ----------------------------------------------------------
 
-    private fun emit(p: Params, event: Map<String, Any?>) {
+    private fun emit(p: Params, event: Map<String, Any?>, exported: MediaExporter.Exported? = null) {
         DownloadStateHolder.update(p.id, event)
         val status = event["status"] as? String
         when (status) {
-            "completed", "error" -> showResultNotification(p, event)
+            "completed", "error" -> showResultNotification(p, event, exported)
             "cancelled" -> Unit
             else -> {
                 val now = System.currentTimeMillis()
@@ -415,10 +416,16 @@ class DownloadService : Service() {
             .build()
     }
 
-    private fun showResultNotification(p: Params, event: Map<String, Any?>) {
+    private fun showResultNotification(p: Params, event: Map<String, Any?>, exported: MediaExporter.Exported?) {
         val builder = NotificationCompat.Builder(this, CHANNEL_RESULT)
             .setSmallIcon(R.drawable.ic_stat_notify)
-        if (event["status"] == "completed") {
+        val completed = event["status"] == "completed"
+        val locationIntent = if (completed && p.isAudioOnly && exported != null) {
+            DownloadLocationActivity.pendingIntent(this, p.id, exported, p.treeUri, p.subdir)
+        } else {
+            null
+        }
+        if (completed) {
             builder.setContentTitle("¡Descarga completada!").setContentText(p.baseName)
         } else {
             val error = (event["error"] as? String)?.lineSequence()?.firstOrNull { it.isNotBlank() } ?: "Error desconocido"
@@ -426,9 +433,10 @@ class DownloadService : Service() {
                 .setContentText(error)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(error))
         }
+        if (locationIntent != null) builder.addAction(0, getString(R.string.download_location_open_folder), locationIntent)
         val notification = builder
             .setAutoCancel(true)
-            .setContentIntent(openAppIntent())
+            .setContentIntent(locationIntent ?: openAppIntent())
             .build()
         notifySafely(NOTIFICATION_RESULT, notification)
     }

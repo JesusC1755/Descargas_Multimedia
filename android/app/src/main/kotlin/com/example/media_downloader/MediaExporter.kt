@@ -1,9 +1,10 @@
 package com.example.media_downloader
 
 import android.app.DownloadManager
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.ContentValues
 import android.content.Intent
-import android.content.Context
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
@@ -11,6 +12,7 @@ import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.util.Log
 import android.webkit.MimeTypeMap
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.File
@@ -71,12 +73,31 @@ object MediaExporter {
             }
     }
 
-    /**
-     * Intents para abrir la carpeta de destino en un explorador de archivos, en orden de
-     * preferencia. No existe una forma estándar, así que se prueban varias.
-     */
-    fun openFolderIntents(treeUri: String?, subdir: String?): List<Intent> {
-        val flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION
+    /** Abre la carpeta en el primer explorador que acepte la URI del destino. */
+    fun openFolder(context: Context, treeUri: String?, subdir: String?, exactDestination: Boolean = false): Boolean {
+        val intents = try {
+            openFolderIntents(treeUri, subdir, exactDestination)
+        } catch (error: IllegalArgumentException) {
+            Log.w(TAG, "URI de carpeta inválida", error)
+            return false
+        }
+        return intents.any { intent ->
+            try {
+                context.startActivity(intent)
+                true
+            } catch (_: ActivityNotFoundException) {
+                false
+            } catch (error: SecurityException) {
+                Log.w(TAG, "Sin permiso para abrir la carpeta", error)
+                false
+            }
+        }
+    }
+
+    private fun openFolderIntents(treeUri: String?, subdir: String?, exactDestination: Boolean): List<Intent> {
+        val newTask = Intent.FLAG_ACTIVITY_NEW_TASK
+        val readFlags = newTask or Intent.FLAG_GRANT_READ_URI_PERMISSION
+        val documentFlags = if (exactDestination) newTask else readFlags
         val dirType = DocumentsContract.Document.MIME_TYPE_DIR
         val intents = mutableListOf<Intent>()
         if (treeUri != null) {
@@ -85,22 +106,23 @@ object MediaExporter {
             // URI de documento simple (lo que espera el explorador del sistema) y, si no, el del árbol SAF.
             intents += Intent(Intent.ACTION_VIEW)
                 .setDataAndType(DocumentsContract.buildDocumentUri(tree.authority, docId), dirType)
-                .addFlags(flags)
+                .addFlags(documentFlags)
             intents += Intent(Intent.ACTION_VIEW)
                 .setDataAndType(DocumentsContract.buildDocumentUriUsingTree(tree, docId), dirType)
-                .addFlags(flags)
+                .addFlags(readFlags)
         } else {
-            // La subcarpeta solo existe tras la primera descarga; si no, se abre Download/.
-            val relative = subdir?.trim('/')?.takeIf { it.isNotEmpty() && File(downloadsDir, it).isDirectory }
+            // La notificación ya tiene un archivo exportado. En Ajustes, la carpeta puede no existir aún.
+            val relative = subdir?.trim('/')?.takeIf { it.isNotEmpty() && (exactDestination || File(downloadsDir, it).isDirectory) }
             val path = listOfNotNull(Environment.DIRECTORY_DOWNLOADS, relative).joinToString("/")
             intents += Intent(Intent.ACTION_VIEW)
                 .setDataAndType(DocumentsContract.buildDocumentUri(EXTERNAL_STORAGE_AUTHORITY, "primary:$path"), dirType)
-                .addFlags(flags)
-            intents += Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .addFlags(documentFlags)
+            if (!exactDestination) intents += Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(newTask)
         }
         return intents
     }
 
+    private const val TAG = "MediaExporter"
     private const val EXTERNAL_STORAGE_AUTHORITY = "com.android.externalstorage.documents"
 
     /** Ruta legible de una carpeta SAF, solo para mostrarla (no se usa para escribir). */
