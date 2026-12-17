@@ -26,12 +26,7 @@ class AndroidAppUpdater implements IAppUpdater {
     final abis = (device?['abis'] as List<dynamic>? ?? const [])
         .whereType<String>()
         .toList();
-    final latest = await _releases.latest(abis);
-    return UpdateCheck(
-        installed: installed,
-        update: latest != null && latest.version.compareTo(installed) > 0
-            ? latest
-            : null);
+    return UpdateCheck(installed: installed, latestRelease: await _releases.latest(abis));
   }
 
   @override

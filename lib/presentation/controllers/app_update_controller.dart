@@ -22,6 +22,7 @@ class AppUpdateController extends ChangeNotifier {
 
   AppUpdateStatus _status = AppUpdateStatus.idle;
   AppVersion? _installed;
+  AppUpdate? _latestRelease;
   AppUpdate? _update;
   String? _error;
   double? _progress;
@@ -29,6 +30,7 @@ class AppUpdateController extends ChangeNotifier {
 
   AppUpdateStatus get status => _status;
   AppVersion? get installed => _installed;
+  AppUpdate? get latestRelease => _latestRelease;
   AppVersion? get latest => _update?.version;
   String? get error => _error;
   double? get progress => _progress;
@@ -46,6 +48,7 @@ class AppUpdateController extends ChangeNotifier {
     try {
       final check = await _updater.check();
       _installed = check.installed;
+      _latestRelease = check.latestRelease;
       _update = check.update;
       _setStatus(switch (check.update) {
         null => AppUpdateStatus.upToDate,

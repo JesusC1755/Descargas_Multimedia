@@ -32,7 +32,7 @@ class GitHubReleases {
         });
         final response =
             await _get(client, uri, accept: 'application/vnd.github+json');
-        final releases = jsonDecode(response.body) as List<dynamic>;
+        final releases = jsonDecode(utf8.decode(response.bodyBytes)) as List<dynamic>;
         for (final release in releases.whereType<Map<String, dynamic>>()) {
           final candidate = _parse(release, supportedAbis);
           if (candidate != null &&
@@ -99,6 +99,8 @@ class GitHubReleases {
     final version = AppVersion.tryParse(tag) ??
         (apkMatches.length == 1 ? apkMatches.single.version : null);
     if (version == null) return null;
+    final body = release['body'];
+    final notes = body is String && body.trim().isNotEmpty ? body.trim() : null;
     final matchingVersion =
         apkMatches.where((apk) => apk.version.compareTo(version) == 0);
     for (final abi in [...supportedAbis, 'universal']) {
@@ -106,6 +108,7 @@ class GitHubReleases {
         return AppUpdate(
           version: version,
           tag: tag,
+          notes: notes,
           apkName: apk.asset['name'] as String,
           sha256: _digest
               .firstMatch(apk.asset['digest']?.toString() ?? '')?[1]
@@ -115,7 +118,7 @@ class GitHubReleases {
         );
       }
     }
-    return AppUpdate(version: version, tag: tag);
+    return AppUpdate(version: version, tag: tag, notes: notes);
   }
 
   Future<http.Response> _get(http.Client client, Uri uri,

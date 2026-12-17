@@ -33,22 +33,29 @@ class AppUpdate {
   const AppUpdate(
       {required this.version,
       required this.tag,
+      this.notes,
       this.apkName,
       this.sha256,
       this.hasChecksums = false});
 
   final AppVersion version;
   final String tag;
+  final String? notes;
   final String? apkName;
   final String? sha256;
   final bool hasChecksums;
 }
 
 class UpdateCheck {
-  const UpdateCheck({required this.installed, required this.update});
+  const UpdateCheck({required this.installed, required this.latestRelease});
 
   final AppVersion installed;
-  final AppUpdate? update;
+  final AppUpdate? latestRelease;
+
+  AppUpdate? get update {
+    final release = latestRelease;
+    return release != null && release.version.compareTo(installed) > 0 ? release : null;
+  }
 }
 
 enum UpdateInstallResult { installerOpened, permissionRequired }
