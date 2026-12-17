@@ -201,7 +201,10 @@ El módulo [`linux/packaging/`] permite generar paquetes nativos instalables o p
 ```
 
 ### Publicar una versión
-Los archivos de cada release se reúnen en `dist/v<version>/` (APK, `.tar.gz`, paquete de Arch, `SHA256SUMS.txt` y las notas) y se suben a GitHub Releases con la etiqueta `v<version>`. El workflow `release.yml` (`.tar.gz` y `.deb` en GitHub Actions) solo se ejecuta a mano, para no reemplazar los archivos subidos.
+
+Reúne los paquetes de cada versión en `dist/v<version>/`. Incluye siempre `NOTAS-v<version>.md` con las novedades, la instalación y los archivos de esa versión, y genera `SHA256SUMS.txt` a partir de los paquetes finales.
+
+Para publicar en GitHub Releases, usa la etiqueta `v<version>`, copia las notas en la descripción y adjunta los paquetes junto con `SHA256SUMS.txt`. El workflow `release.yml` para `.tar.gz` y `.deb` se ejecuta manualmente.
 
 
 ## 💻 Instalación y Desarrollo Local
